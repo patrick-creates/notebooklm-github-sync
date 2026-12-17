@@ -25,27 +25,38 @@ else
   fi
 fi
 
-# 2. Helper: delete ALL sources matching a title.
+# 2. Helpers: find and delete ALL sources matching a title.
 # CLI <0.9 ignored --title and stored the filename ("docs.md");
 # CLI >=0.9 honors --title and stores it bare ("docs"). Match both
 # so dedup survives either version and never accumulates duplicates.
-delete_sources_by_title() {
+find_source_ids() {
   local nb_id="$1"
   local title="$2"
-  local -a source_ids
-  mapfile -t source_ids < <(nlm source list "$nb_id" --json 2>/dev/null \
+  nlm source list "$nb_id" --json 2>/dev/null \
     | jq -r --arg t "$title" \
       '(if type=="array" then . else (.sources // []) end)
        | .[] | select(.title == $t or .title == ($t + ".md")) | (.id // .source_id // "")
-       | select(. != "" and . != "null")' 2>/dev/null)
-  if [ ${#source_ids[@]} -gt 0 ]; then
-    for sid in "${source_ids[@]}"; do
+       | select(. != "" and . != "null")' 2>/dev/null
+}
+
+# Usage: delete_sources <title> [source ids...]
+delete_sources() {
+  local title="$1"
+  shift
+  if [ $# -gt 0 ]; then
+    for sid in "$@"; do
       echo "Deleting source ID: $sid (title: $title)"
       nlm source delete "$sid" --confirm || true
     done
   else
     echo "No existing source found for title: $title — skipping delete"
   fi
+}
+
+delete_sources_by_title() {
+  local -a source_ids
+  mapfile -t source_ids < <(find_source_ids "$1" "$2")
+  delete_sources "$2" "${source_ids[@]}"
 }
 
 # 3. Reusable Sync Function
@@ -66,8 +77,10 @@ sync_bundle() {
     done
   } > "$bundle"
 
-  # Pass bare title; helper matches both "$title" and "$title.md".
-  delete_sources_by_title "$NB_ID" "$title"
+  # Remember the old sources, upload, then delete them: a failed upload keeps the old source.
+  # Bare title; the lookup matches both "$title" and "$title.md".
+  local -a old_ids
+  mapfile -t old_ids < <(find_source_ids "$NB_ID" "$title")
   if ! nlm source add "$NB_ID" --title "$title" --file "$bundle" --wait 2>&1 | tee "$RUNNER_TEMP/nlm-add.log"; then
     echo "::error::nlm source add failed for $title (bundle: $bundle, $(wc -c < "$bundle") bytes)"
     echo "::group::Last 50 lines of nlm output"
@@ -75,6 +88,7 @@ sync_bundle() {
     echo "::endgroup::"
     exit 1
   fi
+  delete_sources "$title" "${old_ids[@]}"
 }
 
 # --- PART A: Root-Level Files ---

@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [1.1.2] – 2026-12-18
+
 ### Added
 - CI: `tests/test_sync.sh` runs on every push and pull request, with the real `jq`.
 - Dependabot version updates for GitHub Actions, monthly and grouped.
@@ -13,6 +15,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Removed
 - Marketplace `branding` block from `action.yml` (not listed on the Marketplace).
+
+### Fixed
+- A failed upload no longer loses the folder's source. The new bundle is uploaded first and the old source is deleted only after the upload succeeds. Before, the old source was deleted first and stayed missing until the folder changed again or a force sync ran.
+- README: Google now offers an official API (Gemini Notebook API, Public Preview). It can't delete sources yet, which is why the Action still uses `notebooklm-mcp-cli`.
 
 ## [1.1.1] – 2026-10-25
 
