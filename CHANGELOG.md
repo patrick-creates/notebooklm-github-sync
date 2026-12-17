@@ -4,7 +4,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
-## [1.1.2] – 2026-12-17
+## [1.1.2] – 2026-12-18
 
 ### Added
 - CI: `tests/test_sync.sh` runs on every push and pull request, with the real `jq`.
