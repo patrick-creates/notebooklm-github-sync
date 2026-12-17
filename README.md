@@ -17,17 +17,18 @@ A GitHub Action that auto-syncs your repository's markdown files to Google Noteb
 
 - Watches for `.md` file pushes in your repo
 - Groups files by top-level folder into one source each (`docs/` → `docs.md`)
-- Deletes the old source, uploads a fresh bundle — no duplicate accumulation
+- Uploads a fresh bundle, then deletes the old source — no duplicate accumulation, and a failed upload leaves the old source in place
 - Only re-syncs folders that contain changed files (31-second runs on normal pushes)
 - Force-sync option to refresh everything at once
 
 ## Why this exists
 
-Most NotebookLM sync approaches either require enterprise infrastructure or aren't designed as GitHub Actions:
+Other ways to keep a notebook current each fall short for a docs repo:
 
 | Approach | Target user | Limitation |
 |----------|-------------|------------|
 | `storage-notebooklm-sync` | Enterprise users with GCS | Requires NotebookLM Enterprise + Google Cloud setup |
+| [Gemini Notebook API](https://developers.google.com/notebook/docs) (official, Public Preview) | Personal Google accounts | Can add sources but not delete them yet ([roadmap](https://developers.google.com/notebook/docs/roadmap)), so it can't replace an outdated source |
 | `notebooklm-mcp-cli` | Developers using Claude/Cursor | General-purpose CLI — not a GitHub Action, no CI/CD |
 | Manual upload | Everyone | Breaks the moment you forget. Doesn't scale. |
 | **This tool** | **Any developer with a free NotebookLM account** | Cookie expiration requires periodic re-auth (~5 min) |
@@ -133,7 +134,7 @@ Read this before you set it up. In short: treat the cookies like a password, and
 
 **What leaves your repo.** Every `.md` file outside hidden folders (`.github/` and other folders starting with `.`), bundled per top-level folder, goes to NotebookLM. That includes drafts, notes and anything else in Markdown. Check before the first run; use a separate repo or move private notes into a hidden folder if needed.
 
-**Unofficial API.** `notebooklm-mcp-cli` talks to NotebookLM the way the web app does; Google offers no public API for this. Google can change it at any time and the sync breaks until the CLI catches up. The Action pins one CLI version so an upstream release can't change behaviour silently.
+**Unofficial API.** `notebooklm-mcp-cli` talks to NotebookLM the way the web app does. Google's official Gemini Notebook API is in Public Preview for personal accounts, but it can't delete sources yet, so it can't replace one; until it can, this Action uses the unofficial route. Google can change it at any time and the sync breaks until the CLI catches up. The Action pins one CLI version so an upstream release can't change behaviour silently.
 
 **Safer setup.** Use a separate Google account that only owns the notebook, and share the notebook with your main account. Then the cookies in GitHub can't reach your mail or Drive.
 

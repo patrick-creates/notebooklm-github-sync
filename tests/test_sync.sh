@@ -65,6 +65,10 @@ expect "nlm source delete id-mydocs --confirm"
 reject "id-guidelines"
 reject "id-docs"
 reject "--title docs "
+# The new bundle is uploaded before the old source is deleted
+add_at=$(grep -n -- "--title mydocs " "$LOG" | head -1 | cut -d: -f1)
+del_at=$(grep -n "nlm source delete id-mydocs" "$LOG" | head -1 | cut -d: -f1)
+[ -n "$add_at" ] && [ -n "$del_at" ] && [ "$add_at" -lt "$del_at" ] || { echo "FAIL: old source deleted before upload"; fail=1; }
 
 # Force sync: every existing folder re-uploaded, nothing for the deleted one
 : > "$LOG"; FORCE_SYNC=true bash "$SCRIPT" > /dev/null
@@ -79,6 +83,7 @@ if out=$(NLM_FAIL_ADD=1 FORCE_SYNC=false bash "$SCRIPT" 2>&1); then
 fi
 grep -q "::error::nlm source add failed for mydocs" <<< "$out" || { echo "FAIL: no error line for failed upload"; fail=1; }
 grep -q "quota exceeded" <<< "$out" || { echo "FAIL: CLI output not shown"; fail=1; }
+reject "nlm source delete id-mydocs"
 
 # Unknown base commit stops the run
 if BEFORE_SHA=1234567890123456789012345678901234567890 FORCE_SYNC=false bash "$SCRIPT" > /dev/null 2>&1; then
